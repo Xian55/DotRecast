@@ -144,6 +144,10 @@ namespace DotRecast.Detour.Crowd
         private DtNavMesh _navMesh;
         private readonly DtCrowdTelemetry _telemetry = new DtCrowdTelemetry();
 
+        // Reused per-update scratch queues, see UpdateMoveRequest / UpdateTopologyOptimization.
+        private readonly List<DtCrowdAgent> _moveRequestQueue = new List<DtCrowdAgent>();
+        private readonly List<DtCrowdAgent> _topologyOptQueue = new List<DtCrowdAgent>();
+
         public DtCrowd(DtCrowdConfig config, DtNavMesh nav) : this(config, nav, i => new DtQueryDefaultFilter())
         {
         }
@@ -572,7 +576,10 @@ namespace DotRecast.Detour.Crowd
         {
             using var timer = _telemetry.ScopedTimer(DtCrowdTimerLabel.UpdateMoveRequest);
 
-            RcSortedQueue<DtCrowdAgent> queue = new RcSortedQueue<DtCrowdAgent>((a1, a2) => a2.targetReplanTime.CompareTo(a1.targetReplanTime));
+            // Longest-waiting agent goes first. The queue is filled completely
+            // before it is drained, so a single sort beats a priority queue here.
+            List<DtCrowdAgent> queue = _moveRequestQueue;
+            queue.Clear();
 
             // Fire off new requests.
             for (var i = 0; i < agents.Count; i++)
@@ -667,13 +674,14 @@ namespace DotRecast.Detour.Crowd
 
                 if (ag.targetState == DtMoveRequestState.DT_CROWDAGENT_TARGET_WAITING_FOR_QUEUE)
                 {
-                    queue.Enqueue(ag);
+                    queue.Add(ag);
                 }
             }
 
-            while (!queue.IsEmpty())
+            queue.Sort((a1, a2) => a2.targetReplanTime.CompareTo(a1.targetReplanTime));
+            for (var i = 0; i < queue.Count; i++)
             {
-                DtCrowdAgent ag = queue.Dequeue();
+                DtCrowdAgent ag = queue[i];
                 ag.targetPathQueryResult = _pathQ.Request(ag.corridor.GetLastPoly(), ag.targetRef, ag.corridor.GetTarget(), ag.targetPos, _filters[ag.option.queryFilterType]);
                 if (ag.targetPathQueryResult != null)
                 {
@@ -835,7 +843,10 @@ namespace DotRecast.Detour.Crowd
         {
             using var timer = _telemetry.ScopedTimer(DtCrowdTimerLabel.UpdateTopologyOptimization);
 
-            RcSortedQueue<DtCrowdAgent> queue = new RcSortedQueue<DtCrowdAgent>((a1, a2) => a2.topologyOptTime.CompareTo(a1.topologyOptTime));
+            // Longest-waiting agent goes first. The queue is filled completely
+            // before it is drained, so a single sort beats a priority queue here.
+            List<DtCrowdAgent> queue = _topologyOptQueue;
+            queue.Clear();
 
             for (var i = 0; i < agents.Count; i++)
             {
@@ -859,13 +870,14 @@ namespace DotRecast.Detour.Crowd
                 ag.topologyOptTime += dt;
                 if (ag.topologyOptTime >= _config.topologyOptimizationTimeThreshold)
                 {
-                    queue.Enqueue(ag);
+                    queue.Add(ag);
                 }
             }
 
-            while (!queue.IsEmpty())
+            queue.Sort((a1, a2) => a2.topologyOptTime.CompareTo(a1.topologyOptTime));
+            for (var i = 0; i < queue.Count; i++)
             {
-                DtCrowdAgent ag = queue.Dequeue();
+                DtCrowdAgent ag = queue[i];
                 ag.corridor.OptimizePathTopology(_navQuery, _filters[ag.option.queryFilterType], _config.maxTopologyOptimizationIterations);
                 ag.topologyOptTime = 0;
             }
@@ -1069,8 +1081,8 @@ namespace DotRecast.Detour.Crowd
                     DtCrowdAgentAnimation anim = ag.animation;
 
                     // Adjust the path over the off-mesh connection.
-                    long[] refs = new long[2];
-                    if (ag.corridor.MoveOverOffmeshConnection(ag.corners[ag.ncorners - 1].refs, refs, ref anim.startPos,
+                    RcFixedArray2<long> refs = new RcFixedArray2<long>();
+                    if (ag.corridor.MoveOverOffmeshConnection(ag.corners[ag.ncorners - 1].refs, refs.AsSpan(), ref anim.startPos,
                             ref anim.endPos, _navQuery))
                     {
                         anim.initPos = ag.npos;
@@ -1217,7 +1229,7 @@ namespace DotRecast.Detour.Crowd
                     // Append neighbour segments as obstacles.
                     for (int j = 0; j < ag.boundary.GetSegmentCount(); ++j)
                     {
-                        RcVec3f[] s = ag.boundary.GetSegment(j);
+                        ref RcFixedArray2<RcVec3f> s = ref ag.boundary.GetSegment(j);
                         RcVec3f s3 = s[1];
                         //RcArrays.Copy(s, 3, s3, 0, 3);
                         if (DtUtils.TriArea2D(ag.npos, s[0], s3) < 0.0f)

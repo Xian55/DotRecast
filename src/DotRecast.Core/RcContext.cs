@@ -71,6 +71,12 @@ namespace DotRecast.Core
         {
             Console.WriteLine(message);
         }
+        
+        public void Error(string message)
+        {
+            Console.Error.WriteLine(message);
+        }
+
 
         public void Log(RcLogCategory logLevel, string message)
         {

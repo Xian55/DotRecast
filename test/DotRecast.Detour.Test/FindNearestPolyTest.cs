@@ -17,6 +17,7 @@ freely, subject to the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 */
 
+using System;
 using DotRecast.Core.Numerics;
 using NUnit.Framework;
 
@@ -70,5 +71,40 @@ public class FindNearestPolyTest : AbstractDetourTest
             Assert.That(nearestPt.Y, Is.EqualTo(startPos.Y).Within(0.001f));
             Assert.That(nearestPt.Z, Is.EqualTo(startPos.Z).Within(0.001f));
         }
+    }
+
+    [Test]
+    public void ShouldNotAllocate()
+    {
+        const int iterations = 1024;
+        IDtQueryFilter filter = new DtQueryDefaultFilter();
+        RcVec3f extents = new RcVec3f(2, 4, 2);
+        RcVec3f startPos = startPoss[0];
+
+        // Warm up with 1024 calls before measuring allocation in batches of 1024 calls.
+        for (int i = 0; i < iterations; ++i)
+        {
+            query.FindNearestPoly(startPos, extents, filter, out _, out _, out _);
+        }
+
+        long nearestRefSum = 0;
+        Span<long> allocatedBytes = stackalloc long[4];
+        for (int batch = 0; batch < allocatedBytes.Length; ++batch)
+        {
+            long allocatedBefore = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < iterations; ++i)
+            {
+                query.FindNearestPoly(startPos, extents, filter, out var nearestRef, out _, out _);
+                nearestRefSum += nearestRef;
+            }
+
+            allocatedBytes[batch] = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore;
+        }
+
+        Assert.That(nearestRefSum, Is.Not.Zero);
+        // Allow up to 4096 bytes in the first measured batch to tolerate allocation variance
+        // across environments. Every subsequent batch must allocate exactly zero bytes.
+        Assert.That(allocatedBytes[0], Is.LessThanOrEqualTo(4096));
+        Assert.That(allocatedBytes.Slice(1).ToArray(), Is.All.Zero);
     }
 }
