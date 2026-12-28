@@ -20,7 +20,6 @@ freely, subject to the following restrictions:
 
 using System;
 using DotRecast.Core;
-using DotRecast.Core.Collections;
 using DotRecast.Core.Numerics;
 
 namespace DotRecast.Detour
@@ -102,18 +101,21 @@ namespace DotRecast.Detour
                     node.bmax.Z - node.bmin.Z
                 );
 
+                // Upstream only partitions around the median here. The full sort is kept
+                // because it fixes the order of the nodes, and with it the bytes of a
+                // baked tile: a baked tile is compared by hash and cached on disk.
                 int isplit = imin + inum / 2;
                 if (axis == 0)
                 {
-                    RcNthElement.NthElement(items, imin, isplit, imax, DtBVItemXComparer.Shared);
+                    Array.Sort(items, imin, inum, DtBVItemXComparer.Shared);
                 }
                 else if (axis == 1)
                 {
-                    RcNthElement.NthElement(items, imin, isplit, imax, DtBVItemYComparer.Shared);
+                    Array.Sort(items, imin, inum, DtBVItemYComparer.Shared);
                 }
                 else
                 {
-                    RcNthElement.NthElement(items, imin, isplit, imax, DtBVItemZComparer.Shared);
+                    Array.Sort(items, imin, inum, DtBVItemZComparer.Shared);
                 }
 
                 // Left
