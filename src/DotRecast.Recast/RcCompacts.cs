@@ -100,6 +100,7 @@ namespace DotRecast.Recast
             // Fill in cells and spans.
             int currentCellIndex = 0;
             int numColumns = xSize * zSize;
+            int maxY = 0;
             for (int columnIndex = 0; columnIndex < numColumns; ++columnIndex)
             {
                 int span = heightfield.spans[columnIndex];
@@ -118,7 +119,11 @@ namespace DotRecast.Recast
                         int top = store[span].next != RcSpanStore.Nil ? (int)store[store[span].next].smin : MAX_HEIGHT;
                         ref RcCompactSpanBuilder builder = ref tempSpans[currentCellIndex];
                         builder.y = Math.Clamp(bot, 0, MAX_HEIGHT);
-                        builder.h = Math.Clamp(top - bot, 0, 0xff);
+                        // Full height, not the byte the packed span stores: the
+                        // connection test below compares it with walkableHeight,
+                        // which exceeds 255 voxels once the cell height is small.
+                        builder.h = Math.Clamp(top - bot, 0, MAX_HEIGHT);
+                        maxY = Math.Max(maxY, builder.y);
 
                         // Written explicitly rather than relying on zero-init:
                         // the backing array is pooled, so it arrives dirty.
@@ -134,6 +139,12 @@ namespace DotRecast.Recast
                 }
 
                 compactHeightfield.cells[columnIndex] = new RcCompactCell(tmpIdx, tmpCount);
+            }
+
+            // RcCompactSpan.y is sixteen bits wide, narrower than RC_SPAN_MAX_HEIGHT.
+            if (maxY > ushort.MaxValue)
+            {
+                throw new Exception($"rcBuildCompactHeightfield: Heightfield is too tall {maxY} (max: {ushort.MaxValue} voxels)");
             }
 
             // Find neighbour connections.

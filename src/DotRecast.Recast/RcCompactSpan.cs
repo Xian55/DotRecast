@@ -18,6 +18,8 @@ freely, subject to the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 */
 
+using System;
+
 namespace DotRecast.Recast
 {
     /** Represents a span of unobstructed space within a compact heightfield. */
@@ -30,8 +32,9 @@ namespace DotRecast.Recast
     /// The widths are ones the algorithm already assumes: RC_BORDER_REG is
     /// 0x8000, so a region id has to fit in fifteen bits regardless; #con holds
     /// four six-bit neighbour slots; and #h is the clearance above the span,
-    /// where 255 voxels is not distinguishable from more by any walkability
-    /// test - which is why the C++ original clamps it to a byte too.
+    /// saturated at 255. Walkability is decided from the unsaturated height
+    /// while the heightfield is built, so #h must not be compared with a
+    /// walkable height afterwards - that can exceed 255 voxels.
     public readonly struct RcCompactSpan
     {
         /** The lower extent of the span. (Measured from the heightfield's base.) */
@@ -53,7 +56,7 @@ namespace DotRecast.Recast
         {
             y = (ushort)span.y;
             reg = (ushort)span.reg;
-            conh = ((uint)span.con & 0x00ffffffu) | ((uint)span.h << 24);
+            conh = ((uint)span.con & 0x00ffffffu) | ((uint)Math.Min(span.h, 0xff) << 24);
         }
     }
 }
