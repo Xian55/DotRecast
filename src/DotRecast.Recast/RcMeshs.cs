@@ -582,6 +582,106 @@ namespace DotRecast.Recast
             RcArrays.Copy(polys, tmp, polys, pa, nvp);
         }
 
+        /// Repeatedly merges the pair of polygons with the longest shared edge until
+        /// no pair can be merged. Returns the number of polygons left.
+        ///
+        /// A merge only changes the pairs that involve the two merged polygons and
+        /// the last one, which moves into the freed slot. So each polygon remembers
+        /// its best partner among the polygons after it, and only the rows a merge
+        /// touched are evaluated again. The pair chosen is the one a full scan in
+        /// ascending order would find first, which keeps the output identical.
+        private static int MergePolys(int[] polys, int npolys, int[] verts, int tmpPoly, int nvp, int[] rowBestVal, int[] rowBestPoly)
+        {
+            for (int j = 0; j < npolys - 1; ++j)
+            {
+                FindBestMerge(polys, npolys, j, verts, nvp, rowBestVal, rowBestPoly);
+            }
+
+            for (;;)
+            {
+                // Find best polygons to merge.
+                int bestMergeVal = 0;
+                int bestPa = 0;
+                for (int j = 0; j < npolys - 1; ++j)
+                {
+                    if (rowBestVal[j] > bestMergeVal)
+                    {
+                        bestMergeVal = rowBestVal[j];
+                        bestPa = j;
+                    }
+                }
+
+                if (bestMergeVal == 0)
+                {
+                    // Could not merge any polygons, stop.
+                    return npolys;
+                }
+
+                // Found best, merge.
+                int bestPb = rowBestPoly[bestPa];
+                int pa = bestPa * nvp;
+                int pb = bestPb * nvp;
+                GetPolyMergeValue(polys, pa, pb, verts, out int ea, out int eb, nvp);
+                MergePolyVerts(polys, pa, pb, ea, eb, tmpPoly, nvp);
+
+                int last = npolys - 1;
+                if (bestPb != last)
+                {
+                    RcArrays.Copy(polys, last * nvp, polys, pb, nvp);
+                }
+
+                npolys--;
+
+                for (int j = 0; j < npolys - 1; ++j)
+                {
+                    int partner = rowBestPoly[j];
+                    if (j == bestPa || j == bestPb || partner == bestPa || partner == bestPb || partner == last)
+                    {
+                        FindBestMerge(polys, npolys, j, verts, nvp, rowBestVal, rowBestPoly);
+                        continue;
+                    }
+
+                    if (j < bestPa)
+                    {
+                        TryImproveMerge(polys, j, bestPa, verts, nvp, rowBestVal, rowBestPoly);
+                    }
+
+                    if (j < bestPb && bestPb < npolys)
+                    {
+                        TryImproveMerge(polys, j, bestPb, verts, nvp, rowBestVal, rowBestPoly);
+                    }
+                }
+            }
+        }
+
+        private static void FindBestMerge(int[] polys, int npolys, int j, int[] verts, int nvp, int[] rowBestVal, int[] rowBestPoly)
+        {
+            int bestVal = 0;
+            int bestPoly = -1;
+            for (int k = j + 1; k < npolys; ++k)
+            {
+                int v = GetPolyMergeValue(polys, j * nvp, k * nvp, verts, out _, out _, nvp);
+                if (v > bestVal)
+                {
+                    bestVal = v;
+                    bestPoly = k;
+                }
+            }
+
+            rowBestVal[j] = bestVal;
+            rowBestPoly[j] = bestPoly;
+        }
+
+        private static void TryImproveMerge(int[] polys, int j, int k, int[] verts, int nvp, int[] rowBestVal, int[] rowBestPoly)
+        {
+            int v = GetPolyMergeValue(polys, j * nvp, k * nvp, verts, out _, out _, nvp);
+            if (v > rowBestVal[j] || (v > 0 && v == rowBestVal[j] && k < rowBestPoly[j]))
+            {
+                rowBestVal[j] = v;
+                rowBestPoly[j] = k;
+            }
+        }
+
         private static int PushFront(int v, int[] arr, int an)
         {
             an++;
@@ -1045,6 +1145,8 @@ namespace DotRecast.Recast
             int[] indices = new int[maxVertsPerCont];
             int[] tris = new int[maxVertsPerCont * 3];
             int[] polys = new int[(maxVertsPerCont + 1) * nvp];
+            int[] rowBestVal = new int[maxVertsPerCont];
+            int[] rowBestPoly = new int[maxVertsPerCont];
 
             int tmpPoly = maxVertsPerCont * nvp;
 
@@ -1114,50 +1216,7 @@ namespace DotRecast.Recast
                 // Merge polygons.
                 if (nvp > 3)
                 {
-                    for (;;)
-                    {
-                        // Find best polygons to merge.
-                        int bestMergeVal = 0;
-                        int bestPa = 0, bestPb = 0, bestEa = 0, bestEb = 0;
-
-                        for (int j = 0; j < npolys - 1; ++j)
-                        {
-                            int pj = j * nvp;
-                            for (int k = j + 1; k < npolys; ++k)
-                            {
-                                int pk = k * nvp;
-                                var v = GetPolyMergeValue(polys, pj, pk, mesh.verts, out var ea, out var eb, nvp);
-                                if (v > bestMergeVal)
-                                {
-                                    bestMergeVal = v;
-                                    bestPa = j;
-                                    bestPb = k;
-                                    bestEa = ea;
-                                    bestEb = eb;
-                                }
-                            }
-                        }
-
-                        if (bestMergeVal > 0)
-                        {
-                            // Found best, merge.
-                            int pa = bestPa * nvp;
-                            int pb = bestPb * nvp;
-                            MergePolyVerts(polys, pa, pb, bestEa, bestEb, tmpPoly, nvp);
-                            int lastPoly = (npolys - 1) * nvp;
-                            if (pb != lastPoly)
-                            {
-                                RcArrays.Copy(polys, lastPoly, polys, pb, nvp);
-                            }
-
-                            npolys--;
-                        }
-                        else
-                        {
-                            // Could not merge any polygons, stop.
-                            break;
-                        }
-                    }
+                    npolys = MergePolys(polys, npolys, mesh.verts, tmpPoly, nvp, rowBestVal, rowBestPoly);
                 }
 
                 // Store polygons.
