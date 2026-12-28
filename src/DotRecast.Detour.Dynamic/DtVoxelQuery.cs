@@ -147,16 +147,17 @@ namespace DotRecast.Detour.Dynamic
                         float y2 = start.Y + ty * (tMin + Math.Min(tMaxX, tMaxZ)) - hf.bmin.Y;
                         float ymin = Math.Min(y1, y2) / hf.ch;
                         float ymax = Math.Max(y1, y2) / hf.ch;
-                        RcSpan span = hf.spans[sx + sz * hf.width];
-                        while (span != null)
+                        int spanIndex = hf.spans[sx + sz * hf.width];
+                        while (spanIndex != RcSpanStore.Nil)
                         {
+                            ref RcSpan span = ref hf.SpanStore[spanIndex];
                             if (span.smin <= ymin && span.smax >= ymax)
                             {
                                 hit = Math.Min(1, tMin + t);
                                 return true;
                             }
 
-                            span = span.next;
+                            spanIndex = span.next;
                         }
                     }
 

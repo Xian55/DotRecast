@@ -65,14 +65,15 @@ namespace DotRecast.Detour.Extras.Jumplink
                 return false;
             }
 
-            RcSpan s = solid.spans[ix + iz * w];
-            if (s == null)
+            int spanIndex = solid.spans[ix + iz * w];
+            if (spanIndex == RcSpanStore.Nil)
             {
                 return false;
             }
 
-            while (s != null)
+            while (spanIndex != RcSpanStore.Nil)
             {
+                ref RcSpan s = ref solid.SpanStore[spanIndex];
                 float symin = orig.Y + s.smin * ch;
                 float symax = orig.Y + s.smax * ch;
                 if (OverlapRange(ymin, ymax, symin, symax))
@@ -80,7 +81,7 @@ namespace DotRecast.Detour.Extras.Jumplink
                     return true;
                 }
 
-                s = s.next;
+                spanIndex = s.next;
             }
 
             return false;

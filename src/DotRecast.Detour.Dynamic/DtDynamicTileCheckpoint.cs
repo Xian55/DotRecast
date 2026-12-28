@@ -40,25 +40,28 @@ namespace DotRecast.Detour.Dynamic
             {
                 for (int x = 0; x < source.width; x++)
                 {
-                    RcSpan span = source.spans[pz + x];
-                    RcSpan prevCopy = null;
-                    while (span != null)
+                    int spanIndex = source.spans[pz + x];
+                    int prevCopy = RcSpanStore.Nil;
+                    while (spanIndex != RcSpanStore.Nil)
                     {
-                        RcSpan copy = new RcSpan();
+                        ref RcSpan span = ref source.SpanStore[spanIndex];
+                        int copyIndex = clone.SpanAllocator.Alloc();
+                        ref RcSpan copy = ref clone.SpanStore[copyIndex];
                         copy.smin = span.smin;
                         copy.smax = span.smax;
                         copy.area = span.area;
-                        if (prevCopy == null)
+                        copy.next = RcSpanStore.Nil;
+                        if (prevCopy == RcSpanStore.Nil)
                         {
-                            clone.spans[pz + x] = copy;
+                            clone.spans[pz + x] = copyIndex;
                         }
                         else
                         {
-                            prevCopy.next = copy;
+                            clone.SpanStore[prevCopy].next = copyIndex;
                         }
 
-                        prevCopy = copy;
-                        span = span.next;
+                        prevCopy = copyIndex;
+                        spanIndex = span.next;
                     }
                 }
             }
