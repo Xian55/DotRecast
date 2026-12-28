@@ -107,4 +107,64 @@ public class DtNodeQueueTest
             Assert.That(queue.Pop(), Is.SameAs(node));
         }
     } 
+
+    // The order must be exactly that of a full sort: the pop order decides which
+    // of several equally cheap paths a search returns.
+    [Test]
+    public void TestInterleavedOperationsMatchSort()
+    {
+        var r = new RcRand(1);
+        var queue = new DtNodeQueue();
+        var expected = new List<DtNode>();
+        var idle = ShuffledNodes(2000);
+
+        for (int step = 0; step < 20000; ++step)
+        {
+            int action = r.NextInt32() % 8;
+            if (action < 4 && idle.Count > 0)
+            {
+                var node = idle[^1];
+                idle.RemoveAt(idle.Count - 1);
+                node.total = r.NextInt32() % 50; // many ties
+                queue.Push(node);
+                expected.Add(node);
+            }
+            else if (action < 6 && expected.Count > 0)
+            {
+                var node = expected[r.NextInt32() % expected.Count];
+                node.total = r.NextInt32() % 50; // up as well as down
+                queue.Modify(node);
+            }
+            else if (expected.Count > 0)
+            {
+                expected.Sort(DtNode.ComparisonNodeTotal);
+                Assert.That(queue.Pop(), Is.SameAs(expected[0]));
+                idle.Add(expected[0]); // reused, as the node pool does
+                expected.RemoveAt(0);
+            }
+
+            Assert.That(queue.Count(), Is.EqualTo(expected.Count));
+        }
+    }
+
+    [Test]
+    public void TestReuseAfterClear()
+    {
+        var queue = new DtNodeQueue();
+        var nodes = ShuffledNodes(100);
+        foreach (var node in nodes)
+            queue.Push(node);
+
+        queue.Clear();
+
+        // Modify on a node that is no longer queued pushes it.
+        nodes.Sort(DtNode.ComparisonNodeTotal);
+        queue.Modify(nodes[7]);
+        queue.Push(nodes[3]);
+
+        Assert.That(queue.Count(), Is.EqualTo(2));
+        Assert.That(queue.Pop(), Is.SameAs(nodes[3]));
+        Assert.That(queue.Pop(), Is.SameAs(nodes[7]));
+        Assert.Throws<System.InvalidOperationException>(() => queue.Pop());
+    }
 }

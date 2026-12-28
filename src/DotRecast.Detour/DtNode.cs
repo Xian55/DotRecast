@@ -38,6 +38,7 @@ namespace DotRecast.Detour
         // intrusive same-poly-ref chain owned by DtNodePool, replacing
         // the upstream per-ref List<DtNode> that allocated once per visited poly on every query.
         public DtNode next;
+        internal int heapIndex; // Slot in the DtNodeQueue holding this node. Only meaningful to the queue.
 
         public DtNode(int ptr)
         {
