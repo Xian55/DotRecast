@@ -26,6 +26,7 @@ namespace DotRecast.Detour
     public class DtStrictDtPolygonByCircleConstraint : IDtPolygonByCircleConstraint
     {
         private const int CIRCLE_SEGMENTS = 12;
+        private const int STACK_COORDINATE_CAPACITY = 64;
         private static readonly float[] UnitCircle = CreateCircle();
 
         public static readonly IDtPolygonByCircleConstraint Shared = new DtStrictDtPolygonByCircleConstraint();
@@ -60,6 +61,28 @@ namespace DotRecast.Detour
 
 
         public bool Apply(Span<float> verts, RcVec3f center, float radius, Span<float> constrainedVerts, out int constrainedVertCount)
+        {
+            // A baked mesh can contain a few counter-clockwise polygons, left behind
+            // when a simplified contour crosses itself and is triangulated anyway.
+            // The intersection below rejects that winding with an exception, and the
+            // caller weights polygons by signed area, so turn them around first.
+            if (verts.Length >= 9 && DtConvexPolygonIntersector.AreaXZ(verts, verts.Length / 3) < 0)
+            {
+                Span<float> reversed = verts.Length <= STACK_COORDINATE_CAPACITY
+                    ? stackalloc float[verts.Length]
+                    : new float[verts.Length];
+                for (int i = 0; i < verts.Length; i += 3)
+                {
+                    verts.Slice(verts.Length - 3 - i, 3).CopyTo(reversed.Slice(i, 3));
+                }
+
+                return ApplyClockwise(reversed, center, radius, constrainedVerts, out constrainedVertCount);
+            }
+
+            return ApplyClockwise(verts, center, radius, constrainedVerts, out constrainedVertCount);
+        }
+
+        private static bool ApplyClockwise(Span<float> verts, RcVec3f center, float radius, Span<float> constrainedVerts, out int constrainedVertCount)
         {
             float radiusSqr = radius * radius;
             int outsideVertex = -1;

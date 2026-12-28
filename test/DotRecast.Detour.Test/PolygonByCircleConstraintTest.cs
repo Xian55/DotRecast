@@ -152,4 +152,25 @@ public class PolygonByCircleConstraintTest
         }
         Assert.Fail("Polygon coordinates or winding differ, including all cyclic starting vertices.");
     }
+
+    // Triangle from a baked World of Warcraft tile. Recast emits such polygons when a
+    // simplified contour crosses itself, about one in ten thousand on real terrain.
+    [TestCase(0.5f)]
+    [TestCase(1.5f)]
+    [TestCase(10f)]
+    public void ShouldHandleCounterClockwisePolygon(float radius)
+    {
+        float[] reversed = { -1127.4667f, 65.56144f, -9284.267f, -1128.8f, 65.56144f, -9282.933f, -1133.0667f, 65.56144f, -9281.066f };
+        float[] clockwise = { reversed[6], reversed[7], reversed[8], reversed[3], reversed[4], reversed[5], reversed[0], reversed[1], reversed[2] };
+        Assert.That(DtConvexPolygonIntersector.AreaXZ(reversed, 3), Is.LessThan(0));
+
+        RcVec3f center = new RcVec3f(-1129.7778f, 65.56144f, -9282.755f);
+        RcFixedArray256<float> expected = new RcFixedArray256<float>();
+        RcFixedArray256<float> actual = new RcFixedArray256<float>();
+        _constraint.Apply(clockwise, center, radius, expected.AsSpan(), out var expectedCount);
+        _constraint.Apply(reversed, center, radius, actual.AsSpan(), out var actualCount);
+
+        Assert.That(expectedCount, Is.GreaterThan(0));
+        Assert.That(actual.AsSpan().Slice(0, actualCount).ToArray(), Is.EqualTo(expected.AsSpan().Slice(0, expectedCount).ToArray()));
+    }
 }
