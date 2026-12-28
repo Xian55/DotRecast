@@ -244,7 +244,8 @@ namespace DotRecast.Detour
         /// Queries polygons within a tile.
         private int QueryPolygonsInTile(DtMeshTile tile, RcVec3f qmin, RcVec3f qmax, Span<long> polys, int maxPolys)
         {
-            if (tile.data.bvTree != null)
+            DtBVNode[] bvTree = tile.data.bvTree;
+            if (bvTree != null)
             {
                 int nodeIndex = 0;
                 int end = tile.data.header.bvNodeCount;
@@ -274,7 +275,7 @@ namespace DotRecast.Detour
                 int n = 0;
                 while (nodeIndex < end)
                 {
-                    DtBVNode node = tile.data.bvTree[nodeIndex];
+                    ref DtBVNode node = ref bvTree[nodeIndex];
                     bool overlap = DtUtils.OverlapQuantBounds(bmin, bmax, node.bmin, node.bmax);
                     bool isLeafNode = node.i >= 0;
 
@@ -441,10 +442,6 @@ namespace DotRecast.Detour
             // Patch header pointers.
             tile.data = data;
             tile.links = new DtLink[data.header.maxLinkCount];
-            for (int i = 0; i < tile.links.Length; ++i)
-            {
-                tile.links[i] = new DtLink();
-            }
 
             // If there are no items in the bvtree, reset the tree pointer.
             if (tile.data.bvTree != null && tile.data.bvTree.Length == 0)
@@ -625,7 +622,7 @@ namespace DotRecast.Detour
                     }
 
                     int idx = AllocLink(tile);
-                    DtLink link = tile.links[idx];
+                    ref DtLink link = ref tile.links[idx];
                     link.refs = @base | (long)(poly.neis[j] - 1);
                     link.edge = (byte)j;
                     link.side = 0xff;
@@ -722,7 +719,7 @@ namespace DotRecast.Detour
                         int idx = AllocLink(tile);
                         if (idx != DT_NULL_LINK)
                         {
-                            DtLink link = tile.links[idx];
+                            ref DtLink link = ref tile.links[idx];
                             link.refs = connectPoly.refs;
                             link.edge = (byte)j;
                             link.side = (byte)dir;
@@ -827,7 +824,7 @@ namespace DotRecast.Detour
 
                 // Link off-mesh connection to target poly.
                 int idx = AllocLink(target);
-                DtLink link = target.links[idx];
+                ref DtLink link = ref target.links[idx];
                 link.refs = refs;
                 link.edge = 1;
                 link.side = (byte)oppositeSide;
@@ -842,7 +839,7 @@ namespace DotRecast.Detour
                     int tidx = AllocLink(tile);
                     int landPolyIdx = DecodePolyIdPoly(refs);
                     DtPoly landPoly = tile.data.polys[landPolyIdx];
-                    link = tile.links[tidx];
+                    link = ref tile.links[tidx];
                     link.refs = GetPolyRefBase(target) | (long)targetCon.poly;
                     link.edge = 0xff;
                     link.side = (byte)(side == -1 ? 0xff : side);
@@ -1001,7 +998,7 @@ namespace DotRecast.Detour
 
                 // Link off-mesh connection to target poly.
                 int idx = AllocLink(tile);
-                DtLink link = tile.links[idx];
+                ref DtLink link = ref tile.links[idx];
                 link.refs = refs;
                 link.edge = 0;
                 link.side = 0xff;
@@ -1014,7 +1011,7 @@ namespace DotRecast.Detour
                 int tidx = AllocLink(tile);
                 int landPolyIdx = DecodePolyIdPoly(refs);
                 DtPoly landPoly = tile.data.polys[landPolyIdx];
-                link = tile.links[tidx];
+                link = ref tile.links[tidx];
                 link.refs = @base | (long)con.poly;
                 link.edge = 0xff;
                 link.side = 0xff;

@@ -329,7 +329,7 @@ namespace DotRecast.Detour
 
                 for (int i = bestPoly.firstLink; i != DT_NULL_LINK; i = bestTile.links[i].next)
                 {
-                    DtLink link = bestTile.links[i];
+                    ref DtLink link = ref bestTile.links[i];
                     long neighbourRef = link.refs;
                     // Skip invalid neighbours and do not follow back to parent.
                     if (neighbourRef == 0 || neighbourRef == parentRef)
@@ -609,7 +609,8 @@ namespace DotRecast.Detour
             Span<int> polys = stackalloc int[batchSize];
             int n = 0;
 
-            if (tile.data.bvTree != null)
+            DtBVNode[] bvTree = tile.data.bvTree;
+            if (bvTree != null)
             {
                 int nodeIndex = 0;
                 int end = tile.data.header.bvNodeCount;
@@ -639,7 +640,7 @@ namespace DotRecast.Detour
                 long @base = m_nav.GetPolyRefBase(tile);
                 while (nodeIndex < end)
                 {
-                    DtBVNode node = tile.data.bvTree[nodeIndex];
+                    ref DtBVNode node = ref bvTree[nodeIndex];
                     bool overlap = DtUtils.OverlapQuantBounds(bmin, bmax, node.bmin, node.bmax);
                     bool isLeafNode = node.i >= 0;
 
@@ -2001,7 +2002,7 @@ namespace DotRecast.Detour
                         // Tile border.
                         for (int k = curPoly.firstLink; k != DT_NULL_LINK; k = curTile.links[k].next)
                         {
-                            DtLink link = curTile.links[k];
+                            ref DtLink link = ref curTile.links[k];
                             if (link.edge == j)
                             {
                                 if (link.refs != 0)
@@ -2144,20 +2145,19 @@ namespace DotRecast.Detour
             right = RcVec3f.Zero;
 
             // Find the link that points to the 'to' polygon.
-            DtLink link = null;
-            for (int i = fromPoly.firstLink; i != DT_NULL_LINK; i = fromTile.links[i].next)
+            DtLink[] fromLinks = fromTile.links;
+            int linkIndex = fromPoly.firstLink;
+            while (linkIndex != DT_NULL_LINK && fromLinks[linkIndex].refs != to)
             {
-                if (fromTile.links[i].refs == to)
-                {
-                    link = fromTile.links[i];
-                    break;
-                }
+                linkIndex = fromLinks[linkIndex].next;
             }
 
-            if (link == null)
+            if (linkIndex == DT_NULL_LINK)
             {
                 return DtStatus.DT_FAILURE | DtStatus.DT_INVALID_PARAM;
             }
+
+            ref DtLink link = ref fromLinks[linkIndex];
 
             // Handle off-mesh connections.
             if (fromPoly.GetPolyType() == DtPolyTypes.DT_POLYTYPE_OFFMESH_CONNECTION)
@@ -2473,7 +2473,7 @@ namespace DotRecast.Detour
 
                 for (int i = poly.firstLink; i != DT_NULL_LINK; i = tile.links[i].next)
                 {
-                    DtLink link = tile.links[i];
+                    ref DtLink link = ref tile.links[i];
 
                     // Find link which contains this edge.
                     if (link.edge != segMax)
@@ -2765,7 +2765,7 @@ namespace DotRecast.Detour
 
                 for (int i = bestPoly.firstLink; i != DT_NULL_LINK; i = bestTile.links[i].next)
                 {
-                    DtLink link = bestTile.links[i];
+                    ref DtLink link = ref bestTile.links[i];
                     long neighbourRef = link.refs;
                     // Skip invalid neighbours and do not follow back to parent.
                     if (neighbourRef == 0 || neighbourRef == parentRef)
@@ -2957,7 +2957,7 @@ namespace DotRecast.Detour
 
                 for (int i = bestPoly.firstLink; i != DT_NULL_LINK; i = bestTile.links[i].next)
                 {
-                    DtLink link = bestTile.links[i];
+                    ref DtLink link = ref bestTile.links[i];
                     long neighbourRef = link.refs;
                     // Skip invalid neighbours and do not follow back to parent.
                     if (neighbourRef == 0 || neighbourRef == parentRef)
@@ -3149,7 +3149,7 @@ namespace DotRecast.Detour
 
                 for (int i = curPoly.firstLink; i != DT_NULL_LINK; i = curTile.links[i].next)
                 {
-                    DtLink link = curTile.links[i];
+                    ref DtLink link = ref curTile.links[i];
                     long neighbourRef = link.refs;
                     // Skip invalid neighbours.
                     if (neighbourRef == 0)
@@ -3358,7 +3358,7 @@ namespace DotRecast.Detour
                     // Tile border.
                     for (int k = poly.firstLink; k != DT_NULL_LINK; k = tile.links[k].next)
                     {
-                        DtLink link = tile.links[k];
+                        ref DtLink link = ref tile.links[k];
                         if (link.edge == j)
                         {
                             if (link.refs != 0)
@@ -3567,7 +3567,7 @@ namespace DotRecast.Detour
                         bool solid = true;
                         for (int k = bestPoly.firstLink; k != DT_NULL_LINK; k = bestTile.links[k].next)
                         {
-                            DtLink link = bestTile.links[k];
+                            ref DtLink link = ref bestTile.links[k];
                             if (link.edge == j)
                             {
                                 if (link.refs != 0)
@@ -3623,7 +3623,7 @@ namespace DotRecast.Detour
 
                 for (int i = bestPoly.firstLink; i != DT_NULL_LINK; i = bestTile.links[i].next)
                 {
-                    DtLink link = bestTile.links[i];
+                    ref DtLink link = ref bestTile.links[i];
                     long neighbourRef = link.refs;
                     // Skip invalid neighbours and do not follow back to parent.
                     if (neighbourRef == 0 || neighbourRef == parentRef)

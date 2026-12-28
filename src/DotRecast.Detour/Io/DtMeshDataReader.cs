@@ -201,7 +201,6 @@ namespace DotRecast.Detour.Io
             DtBVNode[] nodes = new DtBVNode[header.bvNodeCount];
             for (int i = 0; i < nodes.Length; i++)
             {
-                nodes[i] = new DtBVNode();
                 if (header.version < DT_NAVMESH_VERSION_RECAST4J_32BIT_BVTREE)
                 {
                     nodes[i].bmin.X = buf.GetShort() & 0xFFFF;

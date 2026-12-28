@@ -79,8 +79,8 @@ namespace DotRecast.Detour
             int inum = imax - imin;
             int icur = curNode;
 
-            DtBVNode node = new DtBVNode();
-            nodes[curNode++] = node;
+            ref DtBVNode node = ref nodes[curNode++];
+            node = default;
 
             if (inum == 1)
             {

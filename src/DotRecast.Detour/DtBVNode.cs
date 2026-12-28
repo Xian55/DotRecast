@@ -25,7 +25,11 @@ namespace DotRecast.Detour
     /// Bounding volume node.
     /// @note This structure is rarely if ever used by the end user.
     /// @see dtMeshTile
-    public class DtBVNode
+    /// A bounding volume node, stored by value in #DtMeshData.bvTree.
+    ///
+    /// Take it by reference (`ref DtBVNode node = ref bvTree[i]`) to modify it -
+    /// assigning it to a plain local copies it.
+    public struct DtBVNode
     {
         public RcVec3i bmin; //< Minimum bounds of the node's AABB. [(x, y, z)]
         public RcVec3i bmax; //< Maximum bounds of the node's AABB. [(x, y, z)]

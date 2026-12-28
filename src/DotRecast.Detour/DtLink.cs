@@ -23,7 +23,12 @@ namespace DotRecast.Detour
     /// Defines a link between polygons.
     /// @note This structure is rarely if ever used by the end user.
     /// @see dtMeshTile
-    public class DtLink
+    /// A link between polygons, stored by value in #DtMeshTile.links.
+    ///
+    /// Sixteen bytes, as in the C++ original. Take it by reference
+    /// (`ref DtLink link = ref tile.links[i]`) to modify it - assigning it to a
+    /// plain local copies it.
+    public struct DtLink
     {
         public long refs; //< Neighbour reference. (The neighbor that is linked to.)
         public int next; //< Index of the next link.

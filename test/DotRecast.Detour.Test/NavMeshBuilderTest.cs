@@ -49,7 +49,9 @@ public class NavMeshBuilderTest
         Assert.That(nmd.bvTree.Length, Is.GreaterThanOrEqualTo(nmd.header.bvNodeCount));
         for (int i = 0; i < nmd.header.bvNodeCount; i++)
         {
-            Assert.That(nmd.bvTree[i], Is.Not.Null);
+            // Every node in use was written: a leaf names its polygon, a branch
+            // holds a negative escape offset, and neither has empty bounds.
+            Assert.That(nmd.bvTree[i].bmax, Is.Not.EqualTo(nmd.bvTree[i].bmin));
         }
 
         for (int i = 0; i < 2; i++)

@@ -459,7 +459,7 @@ public class RecastDebugDraw : DebugDraw
         Begin(DebugDrawPrimitives.LINES, 1.0f);
         for (int i = 0; i < tile.data.header.bvNodeCount; ++i)
         {
-            DtBVNode n = tile.data.bvTree[i];
+            ref DtBVNode n = ref tile.data.bvTree[i];
             if (n.i < 0)
             {
                 continue;
