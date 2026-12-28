@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PackageId>DotRecast.Recast.Demo</PackageId>
     <PackageReadmeFile>README.md</PackageReadmeFile>
@@ -21,13 +21,15 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Serilog" Version="4.4.0" />
+    <PackageReference Include="Serilog" Version="4.4.2" />
     <PackageReference Include="Serilog.Settings.Configuration" Version="10.0.1" />
+    <!-- Transitive via Serilog.Settings.Configuration; versions before 10.0.16 carry GHSA-jhxf-6qff-p2jg and GHSA-mr7c-36pq-2g89. -->
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
     <PackageReference Include="Serilog.Enrichers.Thread" Version="4.0.0"/>
-    <PackageReference Include="Serilog.Sinks.Async" Version="2.1.0"/>
-    <PackageReference Include="Serilog.Sinks.Console" Version="6.1.1"/>
+    <PackageReference Include="Serilog.Sinks.Async" Version="2.2.0"/>
+    <PackageReference Include="Serilog.Sinks.Console" Version="6.1.2"/>
     <PackageReference Include="Serilog.Sinks.File" Version="7.0.0"/>
-    <PackageReference Include="K4os.Compression.LZ4" Version="1.3.8"/>
+    <PackageReference Include="K4os.Compression.LZ4" Version="1.3.10"/>
     <PackageReference Include="Silk.NET" Version="2.23.0"/>
     <PackageReference Include="Silk.NET.OpenGL.Extensions.ImGui" Version="2.23.0"/>
   </ItemGroup>

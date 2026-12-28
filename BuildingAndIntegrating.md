@@ -1,6 +1,6 @@
 ﻿
 ## 🔨 Build
-- Building requires only .NET 8 SDK.
+- Building requires the .NET 11 SDK.
 
 ### 🔨 Building with Command Prompt
 
@@ -21,7 +21,7 @@ dotnet build -c Release
 ### ▶️ Running With Command Prompt
 
 ```shell
-dotnet run --project src/DotRecast.Recast.Demo --framework net8.0 -c Release
+dotnet run --project src/DotRecast.Recast.Demo --framework net11.0 -c Release
 ```
 
 ### ▶️ Running With IDE (ex. Visual Studio 2022 or Rider ...)
@@ -45,7 +45,7 @@ dotnet run --project src/DotRecast.Recast.Demo --framework net8.0 -c Release
 ### 🧪 Testing With Command Prompt
 
 ```shell
- dotnet test --framework net8.0 -c Release
+ dotnet test --framework net11.0 -c Release
 ```
 
 ### 🧪 Testing With IDE 
