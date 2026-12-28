@@ -38,7 +38,21 @@ namespace DotRecast.Detour
 
         public void Clear()
         {
-            m_map.Clear();
+            // The map keeps the size of the largest search so far, while most
+            // queries visit a handful of polygons, so clearing all of its buckets
+            // for each of those costs more than the query itself.
+            if (m_nodeCount < m_map.EnsureCapacity(0) / 16)
+            {
+                for (int i = 0; i < m_nodeCount; ++i)
+                {
+                    m_map.Remove(m_nodes[i].id);
+                }
+            }
+            else
+            {
+                m_map.Clear();
+            }
+
             m_nodeCount = 0;
         }
 
